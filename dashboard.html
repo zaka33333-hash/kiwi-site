@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kiwi · Démo · Tableau de bord (données simulées)</title>
+<meta name="description" content="Démo interactive du tableau de bord marchand Kiwi. Caisse, équipe, stock, règlement T+1. Toutes les données affichées sont simulées." />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0B6E4F" />
+
+<!-- Open Graph -->
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="fr_MA" />
+<meta property="og:title" content="Kiwi · Démo du tableau de bord (données simulées)" />
+<meta property="og:description" content="Démo interactive : caisse, équipe, stock, règlement T+1. Toutes les données affichées sont fictives." />
+<meta property="og:image" content="https://kiwi.ma/assets/og-card.svg" />
+
+<link rel="icon" type="image/png" href="assets/kiwi-favicon.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="assets/tokens.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<link rel="stylesheet" href="assets/dashboard.css" />
+
+<style>
+/* Page-specific additions on top of dashboard.css */
+
+/* Demo banner — persistent "this is simulated data" disclaimer */
+.demo-banner {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 20px;
+  background: linear-gradient(90deg,
+    rgba(11, 110, 79, 0.08) 0%,
+    rgba(125, 242, 176, 0.10) 50%,
+    rgba(11, 110, 79, 0.08) 100%);
+  border-bottom: 1px solid rgba(11, 110, 79, 0.18);
+  font-family: var(--font-mono); font-size: 12px;
+  color: var(--riad); letter-spacing: 0.02em;
+  position: sticky; top: 0; z-index: 20;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.demo-banner b { font-weight: var(--w-medium); color: var(--atlas); }
+.demo-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--atlas);
+  box-shadow: 0 0 0 3px rgba(125, 242, 176, 0.25);
+  flex-shrink: 0;
+  animation: livePulse 2.4s var(--ease-counter) infinite;
+}
+.demo-label { letter-spacing: 0.04em; }
+.demo-meta {
+  color: rgba(5, 59, 44, 0.55);
+  font-size: 11px;
+  flex: 1;
+}
+.demo-cta {
+  font-weight: var(--w-medium);
+  color: var(--atlas);
+  border-bottom: 1px solid rgba(11, 110, 79, 0.32);
+  transition:
+    color var(--d-quick) var(--ease-glide),
+    border-color var(--d-quick) var(--ease-glide);
+}
+.demo-cta:hover { color: var(--atlas-700); border-color: var(--atlas-700); }
+@media (prefers-reduced-motion: reduce) { .demo-dot { animation: none; } }
+@media (max-width: 720px) {
+  .demo-banner { padding: 10px 14px; gap: 10px; }
+  .demo-meta { display: none; }
+}
+
+/* Greeting hijri/friday awareness ribbon */
+.greet-ribbon {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(125, 242, 176, 0.16);
+  color: var(--riad);
+  font-family: var(--font-mono); font-size: 11px;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  font-weight: var(--w-medium);
+  margin-bottom: 12px;
+}
+.greet-ribbon i {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--mint);
+  box-shadow: 0 0 6px rgba(125,242,176,0.7);
+}
+
+/* Settlement T+1 strip — Badro signature pattern */
+.t1-strip {
+  margin-top: 16px;
+  background: #FFFFFF;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--hairline-light);
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+@media (max-width: 1100px) { .t1-strip { grid-template-columns: 1fr 1fr; gap: 18px; } }
+.t1-cell .l {
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--n-500);
+}
+.t1-cell .v {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: var(--w-medium);
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+  font-feature-settings: "tnum" 1;
+}
+.t1-cell .v.atlas { color: var(--atlas); }
+.t1-cell .v.live { display: inline-flex; align-items: center; gap: 8px; }
+.t1-cell .v.live::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 8px rgba(125,242,176,0.7);
+  animation: livePulse 2.4s var(--ease-counter) infinite;
+}
+@keyframes livePulse { 50% { opacity: 0.5; } }
+.t1-cell .s { font-size: 11px; color: var(--n-500); margin-top: 2px; }
+
+/* Routing matrix card — the Badro wedge feature */
+.routing-card {
+  background: #FFFFFF;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--hairline-light);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.routing-card-h {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 14px;
+}
+.routing-card-h h3 {
+  font-family: var(--font-display); font-size: 14px;
+  font-weight: var(--w-medium); letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.routing-card-h .sub {
+  font-size: 11px; color: var(--n-500); margin-top: 3px;
+}
+.routing-mtx {
+  display: grid;
+  grid-template-columns: 180px repeat(4, 1fr);
+  gap: 1px;
+  background: var(--paper-line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--paper-line);
+}
+.rm-cell {
+  background: #FFFFFF;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  display: flex; align-items: center; gap: 8px;
+  min-height: 44px;
+}
+.rm-cell.head {
+  background: var(--paper-soft);
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--n-500); font-weight: var(--w-medium);
+  justify-content: center;
+}
+.rm-cell.row-head {
+  font-weight: var(--w-medium);
+  color: var(--ink);
+  background: var(--paper-soft);
+  font-size: 13px;
+}
+.rm-cell.on {
+  background: rgba(125, 242, 176, 0.14);
+  color: var(--atlas);
+  font-weight: var(--w-medium);
+  justify-content: center;
+}
+.rm-cell.on::before {
+  content: "✓"; font-family: var(--font-mono);
+  font-weight: var(--w-medium); color: var(--atlas);
+}
+.rm-cell.off { color: var(--n-400); justify-content: center; }
+.rm-cell.off::before { content: "—"; }
+.rm-foot {
+  margin-top: 12px;
+  display: flex; gap: 16px; flex-wrap: wrap;
+  font-family: var(--font-mono); font-size: 10px;
+  color: var(--n-500); letter-spacing: 0.06em;
+}
+.rm-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.rm-foot span::before {
+  content: ""; width: 8px; height: 8px; border-radius: 2px;
+  background: rgba(125, 242, 176, 0.35);
+}
+
+/* Murabaha pre-approval card — Badro Phase 2 signal in IQ slot */
+.murabaha-card {
+  background: linear-gradient(160deg, #FFFFFF 0%, var(--paper-soft) 100%);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  box-shadow: inset 0 0 0 1px rgba(11,110,79,0.18);
+  position: relative;
+  overflow: hidden;
+}
+.murabaha-card::after {
+  content: "";
+  position: absolute; top: -40%; right: -20%;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(125,242,176,0.18), transparent 70%);
+  pointer-events: none;
+}
+.mura-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--atlas); padding: 4px 10px;
+  background: rgba(125, 242, 176, 0.2);
+  border-radius: var(--r-pill);
+  margin-bottom: 12px;
+  font-weight: var(--w-medium);
+}
+.murabaha-card h3 {
+  font-family: var(--font-display); font-size: 16px;
+  font-weight: var(--w-medium); letter-spacing: -0.018em;
+  margin-bottom: 6px;
+}
+.murabaha-card p {
+  font-size: 12.5px; color: var(--n-600); line-height: 1.5;
+  margin-bottom: 14px;
+}
+.mura-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.mura-stat .l {
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--n-500);
+}
+.mura-stat .v {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: var(--w-medium);
+  letter-spacing: -0.02em; margin-top: 3px;
+  font-feature-settings: "tnum" 1;
+  color: var(--atlas);
+}
+.mura-cta {
+  width: 100%; height: 36px;
+  background: var(--ink); color: var(--paper);
+  border-radius: var(--r-md);
+  font-family: var(--font-display); font-size: 12px;
+  font-weight: var(--w-medium);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all var(--d-quick) var(--ease-glide);
+}
+.mura-cta:hover { background: var(--atlas); box-shadow: var(--glow-mint-soft); }
+
+/* Lang switcher in topbar */
+.lang-switch {
+  display: inline-flex; gap: 0;
+  background: var(--paper-soft);
+  border-radius: var(--r-md);
+  padding: 3px;
+  height: 30px;
+}
+.lang-switch button {
+  padding: 0 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono); font-size: 11px;
+  font-weight: var(--w-medium); letter-spacing: 0.06em;
+  color: var(--n-500);
+  transition: all var(--d-quick) var(--ease-glide);
+}
+.lang-switch button.active {
+  background: #FFFFFF; color: var(--ink);
+  box-shadow: 0 1px 0 var(--hairline-light);
+}
+.lang-switch button:hover:not(.active) { color: var(--ink); }
+
+/* Sale CTA */
+.sale-cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 14px;
+  background: var(--ink); color: var(--paper);
+  border-radius: var(--r-md);
+  font-family: var(--font-display); font-size: 12.5px;
+  font-weight: var(--w-medium); letter-spacing: -0.005em;
+  transition: all var(--d-quick) var(--ease-glide);
+}
+.sale-cta:hover { background: var(--atlas); box-shadow: var(--glow-mint-soft); }
+.sale-cta kbd {
+  font-family: var(--font-mono); font-size: 10px;
+  background: rgba(247,245,240,0.12);
+  padding: 1px 5px; border-radius: 3px;
+  color: rgba(247,245,240,0.7);
+}
+
+/* Inline icon helper */
+.ic-svg {
+  width: 16px; height: 16px;
+  stroke: currentColor; stroke-width: 1.7;
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.ic-svg.lg { width: 20px; height: 20px; }
+
+/* Make sidebar nav-row a button-friendly element */
+.nav-row { font-family: inherit; }
+button.nav-row { background: none; border: 0; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ════════════════════════════════════════════════════
+       SIDEBAR
+       ════════════════════════════════════════════════════ -->
+  <aside class="side" aria-label="Navigation principale">
+
+    <div class="side-brand">
+      <div class="mark">k</div>
+      <div>
+        <div class="name">kiwi</div>
+        <div class="meta">Systems</div>
+      </div>
+    </div>
+
+    <!-- Store switcher — Hospitality multi-emplacement (Badro) -->
+    <button class="store-switch" aria-label="Changer d'emplacement">
+      <div class="avatar">CA</div>
+      <div class="label">
+        <div class="top">Boutique active</div>
+        <div class="name">Café Atlas · Maarif, Casablanca</div>
+      </div>
+      <svg class="chev ic-svg" viewBox="0 0 16 16"><path d="M5 4l4 4-4 4"/><path d="M9 4l4 4-4 4"/></svg>
+    </button>
+
+    <nav class="side-nav">
+      <div class="nav-section-label">Principal</div>
+      <button class="nav-row active" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span class="lbl">Tableau de bord</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M3 8h18"/></svg>
+        <span class="lbl">Caisse</span>
+        <span class="right">F2</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg>
+        <span class="lbl">Commandes</span>
+        <span class="right count">12</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="lbl">Produits &amp; menu</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><path d="M21 11.5V8a2 2 0 00-2-2h-4l-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h7"/><path d="M16 19l2 2 4-4"/></svg>
+        <span class="lbl">Stock ingrédients</span>
+        <span class="right dot"></span>
+      </button>
+
+      <div class="nav-section-label">Relations</div>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a4 4 0 014-4h8a4 4 0 014 4v2"/></svg>
+        <span class="lbl">Clients</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+        <span class="lbl">Fournisseurs</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="17" cy="11" r="3"/></svg>
+        <span class="lbl">Équipe &amp; PIN</span>
+        <span class="right">8</span>
+      </button>
+
+      <div class="nav-section-label">Intelligence</div>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>
+        <span class="lbl">Analyses</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8z"/></svg>
+        <span class="lbl">Marketing &amp; IA</span>
+        <span class="right ai">AI</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94"/></svg>
+        <span class="lbl">Comptabilité &amp; TVA</span>
+      </button>
+
+      <div class="nav-section-label">Système</div>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span class="lbl">Paramètres</span>
+      </button>
+      <button class="nav-row" type="button">
+        <svg class="ic ic-svg" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        <span class="lbl">Intégrations</span>
+        <span class="right">5</span>
+      </button>
+    </nav>
+
+    <!-- Plus upsell -->
+    <div class="side-upsell">
+      <div class="star">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.39 7.36H22l-6.19 4.5 2.39 7.36L12 16.72l-6.19 4.5 2.39-7.36L2 9.36h7.61z"/></svg>
+        Kiwi Plus
+      </div>
+      <h4>Multi-station + IA marchand</h4>
+      <p>Active le routage cuisine multi-stations, l'IA Kiwi en darija, et le scoring Murabaha pour préapprouver le stock.</p>
+      <button class="btn">Passer à Kiwi Plus · 99 MAD</button>
+    </div>
+
+  </aside>
+
+  <!-- ════════════════════════════════════════════════════
+       MAIN
+       ════════════════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- Demo banner — persistent disclaimer that this is simulated data -->
+    <div class="demo-banner" role="status">
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span class="demo-label"><b>Démo</b> · données simulées</span>
+      <span class="demo-meta">Toutes les transactions affichées sont fictives. Aucun PII réel.</span>
+      <a class="demo-cta" href="index.html#contact">Démarrer un pilote →</a>
+    </div>
+
+    <!-- Topbar -->
+    <header class="top">
+      <div class="top-crumb">
+        <span class="muted">Café Atlas</span>
+        <span class="sep">/</span>
+        <span class="here">Tableau de bord</span>
+      </div>
+
+      <button class="cmd" aria-label="Palette de commandes">
+        <svg class="ic-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <span class="grow">Cherche un client, une commande, un produit…</span>
+        <kbd class="mono" style="padding: 2px 6px; border-radius: 4px; font-size: 10px; box-shadow: inset 0 0 0 1px var(--hairline-light);">⌘K</kbd>
+      </button>
+
+      <div class="top-actions">
+        <span class="sync-pill">
+          <span class="pulse"></span>
+          Synchronisé · à l'instant
+        </span>
+
+        <div class="lang-switch">
+          <button class="active">FR</button>
+          <button>AR</button>
+          <button>EN</button>
+        </div>
+
+        <button class="sale-cta">
+          + Nouvelle vente
+          <kbd>F2</kbd>
+        </button>
+
+        <button class="icon-btn" aria-label="Notifications">
+          <svg class="ic-svg lg" viewBox="0 0 24 24"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="badge-dot"></span>
+        </button>
+
+        <button class="profile-chip" aria-label="Profil">
+          <span class="avatar">K</span>
+          <span class="meta">
+            <span class="nm">Karim B.</span>
+            <span class="rl">Gérant · #001</span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <!-- View -->
+    <section class="view">
+      <div class="page">
+
+        <!-- Page header / greeting -->
+        <div class="page-h">
+          <div>
+            <div class="greet-ribbon">
+              <i></i> Vendredi · prière du vendredi 12 h 30 → 14 h 00 prévue
+            </div>
+            <div class="greet">Bonjour Karim</div>
+            <h1>Hier tu as encaissé <span class="num">18 420</span><span style="font-size: 0.6em; color: var(--n-500); font-weight: var(--w-medium); margin-left: 6px;">MAD</span></h1>
+          </div>
+          <div class="actions">
+            <button class="range">
+              <svg class="ic-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+              <span>26 mar — 25 avr 2026</span>
+              <svg class="ic-svg" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <button class="range">
+              <svg class="ic-svg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Exporter</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI cards -->
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-head">
+              CA jour
+              <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M12 2v20M5 9h11a3 3 0 010 6H8a3 3 0 000 6h11"/></svg></div>
+            </div>
+            <div class="v">18 420<span class="unit">MAD</span></div>
+            <div class="delta up">↑ 12,4 % · vs J-7</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-head">
+              Transactions
+              <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M3 6h18l-2 13H5L3 6z"/><path d="M8 6V4a4 4 0 018 0v2"/></svg></div>
+            </div>
+            <div class="v">178</div>
+            <div class="delta up">↑ 8,2 % · vs J-7</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-head">
+              Panier moyen
+              <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg></div>
+            </div>
+            <div class="v">103,5<span class="unit">MAD</span></div>
+            <div class="delta up">↑ 4,1 % · vs J-7</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-head">
+              Nouveaux clients
+              <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/><path d="M19 8v6M16 11h6"/></svg></div>
+            </div>
+            <div class="v">14</div>
+            <div class="delta dn">↓ 2,1 % · vs J-7</div>
+          </div>
+        </div>
+
+        <!-- T+1 strip — Badro signature -->
+        <div class="t1-strip">
+          <div class="t1-cell">
+            <div class="l">Règlement T+1</div>
+            <div class="v atlas">Demain · 09 h 00</div>
+            <div class="s">18 420 MAD versés sur MA64 0071 ••••</div>
+          </div>
+          <div class="t1-cell">
+            <div class="l">Status acquéreur</div>
+            <div class="v live">Online · 1,79 %</div>
+            <div class="s">Lana Cash · partenariat Phase 1</div>
+          </div>
+          <div class="t1-cell">
+            <div class="l">Murabaha préapprouvé</div>
+            <div class="v atlas">28 000 MAD</div>
+            <div class="s">Halal · scoring A · 91/100</div>
+          </div>
+          <div class="t1-cell">
+            <div class="l">Zakat 2026 · estimée</div>
+            <div class="v">1 184 MAD</div>
+            <div class="s">Selon Nissab actuel · 2,5 %</div>
+          </div>
+        </div>
+
+        <!-- Charts row -->
+        <div class="chart-row" style="margin-top: 16px;">
+          <div class="card-w">
+            <div class="card-w-h">
+              <div>
+                <h3>Chiffre d'affaires</h3>
+                <div class="sub">30 derniers jours · MAD</div>
+              </div>
+              <div class="tab-row">
+                <button>7j</button>
+                <button class="active">30j</button>
+                <button>90j</button>
+                <button>1a</button>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="caChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card-w">
+            <div class="card-w-h">
+              <div>
+                <h3>Mix de paiement</h3>
+                <div class="sub">Ce mois</div>
+              </div>
+            </div>
+            <div class="donut-wrap">
+              <canvas id="payChart"></canvas>
+            </div>
+            <div class="donut-legend">
+              <div class="row"><span class="swatch" style="background: var(--atlas);"></span><span class="lbl">Carte CMI</span><span class="pct">42 %</span></div>
+              <div class="row"><span class="swatch" style="background: var(--mint);"></span><span class="lbl">Espèces</span><span class="pct">31 %</span></div>
+              <div class="row"><span class="swatch" style="background: var(--ochre);"></span><span class="lbl">Wafacash · CashPlus</span><span class="pct">18 %</span></div>
+              <div class="row"><span class="swatch" style="background: var(--ink-elevated);"></span><span class="lbl">Virement</span><span class="pct">9 %</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Triple row: Top products / Live activity / Kiwi IQ -->
+        <div class="triple-row">
+
+          <!-- Top products -->
+          <div class="card-w">
+            <div class="card-w-h">
+              <div>
+                <h3>Top produits du jour</h3>
+                <div class="sub">Café Atlas · Maarif (Casa)</div>
+              </div>
+            </div>
+            <div class="top-list">
+              <div class="row">
+                <div class="ic">☕<span class="rk">1</span></div>
+                <div>
+                  <div class="nm">Thé à la menthe</div>
+                  <div class="meta">42 vendus · 12 MAD</div>
+                </div>
+                <div class="rev">504 MAD</div>
+              </div>
+              <div class="row">
+                <div class="ic">🥐<span class="rk">2</span></div>
+                <div>
+                  <div class="nm">Msemen beurre miel</div>
+                  <div class="meta">31 vendus · 18 MAD</div>
+                </div>
+                <div class="rev">558 MAD</div>
+              </div>
+              <div class="row">
+                <div class="ic">🍯<span class="rk">3</span></div>
+                <div>
+                  <div class="nm">Chebakia · 100g</div>
+                  <div class="meta">18 vendus · 35 MAD</div>
+                </div>
+                <div class="rev">630 MAD</div>
+              </div>
+              <div class="row">
+                <div class="ic">🥗<span class="rk">4</span></div>
+                <div>
+                  <div class="nm">Salade marocaine</div>
+                  <div class="meta">22 vendus · 28 MAD</div>
+                </div>
+                <div class="rev">616 MAD</div>
+              </div>
+              <div class="row">
+                <div class="ic">🍵<span class="rk">5</span></div>
+                <div>
+                  <div class="nm">Café noss-noss</div>
+                  <div class="meta">38 vendus · 14 MAD</div>
+                </div>
+                <div class="rev">532 MAD</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live activity -->
+          <div class="card-w">
+            <div class="card-w-h">
+              <div>
+                <h3>Activité en direct</h3>
+                <div class="sub">Mise à jour automatique</div>
+              </div>
+              <span class="sync-pill" style="height: 22px; padding: 2px 8px 2px 6px; font-size: 10.5px;">
+                <span class="pulse"></span>
+                Live
+              </span>
+            </div>
+            <div class="live-list">
+              <div class="row">
+                <div class="ic atlas"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg></div>
+                <div class="body">
+                  <div class="text"><b>Asma C.</b> a encaissé <span class="num">47 MAD</span> · table 3</div>
+                  <div class="time">il y a 12 s</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="ic ochre"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M21 11.5V8a2 2 0 00-2-2h-4l-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h7"/></svg></div>
+                <div class="body">
+                  <div class="text">Stock bas · <b>Jus d'orange</b> · 4 unités restantes</div>
+                  <div class="time">il y a 2 min · suggestion : commander 24 unités</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="ic atlas"><svg class="ic-svg" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 21v-2a4 4 0 014-4h4"/><path d="M19 8v6M16 11h6"/></svg></div>
+                <div class="body">
+                  <div class="text">Nouveau client · <b>Mehdi El Fassi</b> · 2ᵉ visite cette semaine</div>
+                  <div class="time">il y a 8 min</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="ic ink"><svg class="ic-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+                <div class="body">
+                  <div class="text"><b>T+1 confirmé</b> · <span class="num">17 850 MAD</span> reçus sur ton IBAN</div>
+                  <div class="time">aujourd'hui · 09 h 02</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="ic atlas"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+                <div class="body">
+                  <div class="text">WhatsApp · <b>Hajja Khadija</b> a confirmé une réservation pour 6</div>
+                  <div class="time">il y a 21 min</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kiwi IQ -->
+          <div class="iq-card">
+            <div class="iq-head">
+              <div class="badge"><span class="star"></span>Kiwi IQ · darija</div>
+            </div>
+            <h3>Trois choses à savoir aujourd'hui</h3>
+            <div class="iq-list">
+              <div class="iq-item">
+                <div class="ttl">Le Vendredi tu fais −18 % vs jeudi</div>
+                <div class="desc">Fenêtre prière du vendredi 12 h 30 → 14 h 00. Le service reprend mtarine à 14 h. <em>Khdma dyalk</em> est sauvegardée.</div>
+              </div>
+              <div class="iq-item">
+                <div class="ttl">Stock bas · Jus d'orange (4 unités)</div>
+                <div class="desc">Marjane Casa livre demain matin. Auto-PO suggéré : 24 unités, 312 MAD.</div>
+              </div>
+              <div class="iq-item">
+                <div class="ttl">Asma a vendu 21 % de plus que la moyenne</div>
+                <div class="desc">Pourboires à attribuer ce soir. Prime au mérite suggérée : 180 MAD.</div>
+              </div>
+            </div>
+            <button class="open">
+              Ouvrir Kiwi IQ
+              <svg class="ic-svg" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Routing matrix card — the Badro wedge -->
+        <div class="routing-card">
+          <div class="routing-card-h">
+            <div>
+              <h3>Routage cuisine multi-stations</h3>
+              <div class="sub">Glisser-déposer pour reconfigurer · 60 secondes, sans technicien</div>
+            </div>
+            <div class="tab-row">
+              <button class="active">Vue matrice</button>
+              <button>Vue plan</button>
+            </div>
+          </div>
+          <div class="routing-mtx">
+            <div class="rm-cell head">Catégorie</div>
+            <div class="rm-cell head">Cuisine</div>
+            <div class="rm-cell head">Crêperie</div>
+            <div class="rm-cell head">Bar à jus</div>
+            <div class="rm-cell head">Comptoir</div>
+
+            <div class="rm-cell row-head">🥗 Entrées · salades</div>
+            <div class="rm-cell on"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+
+            <div class="rm-cell row-head">🍽️ Plats chauds</div>
+            <div class="rm-cell on"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+
+            <div class="rm-cell row-head">🥞 Crêpes &amp; msemen</div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell on"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+
+            <div class="rm-cell row-head">🥤 Jus &amp; smoothies</div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell on"></div>
+            <div class="rm-cell off"></div>
+
+            <div class="rm-cell row-head">☕ Café &amp; thé</div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell on"></div>
+
+            <div class="rm-cell row-head">🍮 Pâtisseries</div>
+            <div class="rm-cell on"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell off"></div>
+            <div class="rm-cell on"></div>
+          </div>
+          <div class="rm-foot">
+            <span>Station active</span>
+            <span style="margin-left: auto;">Personne d'autre au Maroc ne fait ça · feature niveau Toast</span>
+          </div>
+        </div>
+
+        <!-- Recent orders -->
+        <div class="orders">
+          <div class="orders-h">
+            <div>
+              <h3>Commandes récentes</h3>
+              <div class="sub">Dernières 24 heures · Maarif, Casablanca</div>
+            </div>
+            <button class="range" style="height: 30px;">
+              <span>Tout voir</span>
+              <svg class="ic-svg" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Heure</th>
+                <th>Client</th>
+                <th>Articles</th>
+                <th>Serveur</th>
+                <th>Paiement</th>
+                <th>Status</th>
+                <th style="text-align: right;">Montant</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="id">#A1284</td>
+                <td>11:47</td>
+                <td class="cust">Asma Chraibi</td>
+                <td>Thé à la menthe · Msemen miel</td>
+                <td>Fatima K. · PIN 1847</td>
+                <td>CMI · ✱9482</td>
+                <td><span class="pill-status paid">Encaissé</span></td>
+                <td class="amt" style="text-align: right;">47,00</td>
+              </tr>
+              <tr>
+                <td class="id">#A1283</td>
+                <td>11:32</td>
+                <td class="cust">Mehdi El Fassi</td>
+                <td>Couscous royal · 2 cafés</td>
+                <td>Hamid J. · PIN 2103</td>
+                <td>Espèces</td>
+                <td><span class="pill-status paid">Encaissé</span></td>
+                <td class="amt" style="text-align: right;">186,00</td>
+              </tr>
+              <tr>
+                <td class="id">#A1282</td>
+                <td>11:18</td>
+                <td class="cust">Hajja Khadija</td>
+                <td>Tagine kefta · Jus avocat</td>
+                <td>Fatima K. · PIN 1847</td>
+                <td>Wafacash</td>
+                <td><span class="pill-status paid">Encaissé</span></td>
+                <td class="amt" style="text-align: right;">98,50</td>
+              </tr>
+              <tr>
+                <td class="id">#A1281</td>
+                <td>11:04</td>
+                <td class="cust">Tourist · IT</td>
+                <td>Pastilla · 2 thés · Chebakia</td>
+                <td>Sofia B. · PIN 3092</td>
+                <td>Carte EUR · DCC</td>
+                <td><span class="pill-status paid">Encaissé · €</span></td>
+                <td class="amt" style="text-align: right;">145,00</td>
+              </tr>
+              <tr>
+                <td class="id">#A1280</td>
+                <td>10:51</td>
+                <td class="cust">Nadia Alaoui</td>
+                <td>Salade marocaine · Café noss-noss</td>
+                <td>Hamid J. · PIN 2103</td>
+                <td>WhatsApp Pay</td>
+                <td><span class="pill-status pending">Lien envoyé</span></td>
+                <td class="amt" style="text-align: right;">42,00</td>
+              </tr>
+              <tr>
+                <td class="id">#A1279</td>
+                <td>10:42</td>
+                <td class="cust">Youssef Bennani</td>
+                <td>Harira · Pain · Chebakia</td>
+                <td>Fatima K. · PIN 1847</td>
+                <td>CMI · ✱4071</td>
+                <td><span class="pill-status paid">Encaissé</span></td>
+                <td class="amt" style="text-align: right;">35,00</td>
+              </tr>
+              <tr>
+                <td class="id">#A1278</td>
+                <td>10:34</td>
+                <td class="cust">Karim Tazi</td>
+                <td>Brochettes mixte · Jus orange</td>
+                <td>Sofia B. · PIN 3092</td>
+                <td>Espèces</td>
+                <td><span class="pill-status refund">Annulé</span></td>
+                <td class="amt" style="text-align: right;">88,00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Command palette -->
+<div class="cmdp" id="cmdp" role="dialog" aria-modal="true" aria-label="Palette de commandes" aria-hidden="true">
+  <div class="cmdp-card">
+    <div class="cmdp-head">
+      <svg class="ic-svg lg" viewBox="0 0 24 24" stroke="var(--n-500)"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" placeholder="Cherche un client, une commande, un produit, ou tape une commande…" autofocus />
+      <kbd class="mono" style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--paper-soft); color: var(--n-500);">esc</kbd>
+    </div>
+    <div class="cmdp-list">
+      <div class="cmdp-section">Actions rapides</div>
+      <div class="cmdp-row active">
+        <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+        <div class="body">
+          <div class="ttl">Nouvelle vente</div>
+          <div class="sub">Ouvrir la caisse F2 · table libre</div>
+        </div>
+        <div class="right"><kbd class="mono" style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--paper-soft); color: var(--n-500);">F2</kbd></div>
+      </div>
+      <div class="cmdp-row">
+        <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/></svg></div>
+        <div class="body">
+          <div class="ttl">Ajouter un membre d'équipe</div>
+          <div class="sub">PIN à 4 chiffres · rôle serveur, cuisine, manager</div>
+        </div>
+      </div>
+      <div class="cmdp-row">
+        <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-5"/></svg></div>
+        <div class="body">
+          <div class="ttl">Calculer la Zakat 2026</div>
+          <div class="sub">Solde compte + placements · Nissab actuel · 2,5 %</div>
+        </div>
+      </div>
+      <div class="cmdp-row">
+        <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M3 18h18M3 12h18M3 6h18"/></svg></div>
+        <div class="body">
+          <div class="ttl">Activer le mode Ramadan</div>
+          <div class="sub">Bascule horaires + Ftour/Souhour · suspend SKUs alcool</div>
+        </div>
+      </div>
+
+      <div class="cmdp-section">Navigation</div>
+      <div class="cmdp-row">
+        <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"/></svg></div>
+        <div class="body">
+          <div class="ttl">Aller à la caisse</div>
+        </div>
+      </div>
+      <div class="cmdp-row">
+        <div class="ic"><svg class="ic-svg" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 4 5-5"/></svg></div>
+        <div class="body">
+          <div class="ttl">Ouvrir les analyses</div>
+          <div class="sub">Heatmap heure × jour · panier moyen · rotation tables</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+<script defer>
+window.addEventListener('DOMContentLoaded', () => {
+  // ── Tokens for charts ────────────────────────────────────────────────
+  const css = getComputedStyle(document.documentElement);
+  const atlas = css.getPropertyValue('--atlas').trim();
+  const mint  = css.getPropertyValue('--mint').trim();
+  const ochre = css.getPropertyValue('--ochre').trim();
+  const ink   = css.getPropertyValue('--ink-elevated').trim();
+  const paperLine = css.getPropertyValue('--paper-line').trim();
+  const n500 = css.getPropertyValue('--n-500').trim();
+
+  Chart.defaults.font.family = 'Geist, -apple-system, system-ui, sans-serif';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = n500;
+
+  // CA chart — 30 days
+  const days = Array.from({ length: 30 }, (_, i) => `${i + 1} avr`);
+  const data = [9200, 11400, 10800, 12100, 13200, 14800, 17600, 11900, 12400, 13700,
+                14200, 15800, 16400, 17200, 19100, 14800, 15200, 16800, 17400, 18100,
+                19400, 16700, 17200, 18600, 19900, 21100, 17800, 18300, 19200, 18420];
+  const caCtx = document.getElementById('caChart');
+  if (caCtx) {
+    const grad = caCtx.getContext('2d').createLinearGradient(0, 0, 0, 220);
+    grad.addColorStop(0, 'rgba(11, 110, 79, 0.22)');
+    grad.addColorStop(1, 'rgba(11, 110, 79, 0)');
+    new Chart(caCtx, {
+      type: 'line',
+      data: { labels: days, datasets: [{
+        data, borderColor: atlas, backgroundColor: grad,
+        borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 4,
+        pointHoverBackgroundColor: atlas, pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2, fill: true, tension: 0.32
+      }]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(10,15,13,0.92)', titleColor: mint,
+            bodyColor: '#F7F5F0', bodyFont: { family: 'JetBrains Mono', weight: 500 },
+            titleFont: { family: 'JetBrains Mono', size: 10, weight: 500 },
+            padding: 10, cornerRadius: 8, displayColors: false,
+            callbacks: { label: (c) => `${c.parsed.y.toLocaleString('fr-FR')} MAD` }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 6, autoSkip: true, font: { size: 10 } } },
+          y: { grid: { color: paperLine, drawBorder: false }, ticks: { callback: (v) => v / 1000 + 'k', font: { size: 10 } } }
+        }
+      }
+    });
+  }
+
+  // Payment donut
+  const payCtx = document.getElementById('payChart');
+  if (payCtx) {
+    new Chart(payCtx, {
+      type: 'doughnut',
+      data: { labels: ['Carte CMI', 'Espèces', 'Wafacash', 'Virement'],
+              datasets: [{ data: [42, 31, 18, 9], backgroundColor: [atlas, mint, ochre, ink],
+                           borderColor: '#FFFFFF', borderWidth: 2 }]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(10,15,13,0.92)', titleColor: mint,
+            bodyColor: '#F7F5F0', padding: 10, cornerRadius: 8,
+            callbacks: { label: (c) => `${c.label} · ${c.parsed} %` }
+          }
+        }
+      }
+    });
+  }
+
+  // ── Command palette toggle ───────────────────────────────────────────
+  const cmdp = document.getElementById('cmdp');
+  const cmdBtn = document.querySelector('.cmd');
+  let lastFocus = null;
+
+  // Make cmdp-row items keyboard-focusable so they can be navigated/activated
+  cmdp?.querySelectorAll('.cmdp-row').forEach((row, i) => {
+    row.setAttribute('tabindex', '0');
+    row.setAttribute('role', 'button');
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        row.click();
+      }
+    });
+  });
+
+  const focusables = () =>
+    Array.from(cmdp.querySelectorAll('input, [tabindex="0"], button, [href]'))
+      .filter(el => !el.hasAttribute('disabled') && el.offsetParent !== null);
+
+  const openCmdp = () => {
+    lastFocus = document.activeElement;
+    cmdp.classList.add('open');
+    cmdp.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => cmdp.querySelector('input')?.focus(), 50);
+  };
+  const closeCmdp = () => {
+    cmdp.classList.remove('open');
+    cmdp.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    // Restore focus to the trigger so the user doesn't lose context
+    if (lastFocus && typeof lastFocus.focus === 'function') {
+      lastFocus.focus();
+    } else {
+      cmdBtn?.focus();
+    }
+  };
+
+  cmdBtn?.addEventListener('click', openCmdp);
+  cmdp?.addEventListener('click', (e) => { if (e.target === cmdp) closeCmdp(); });
+
+  // Focus trap — keep Tab cycling inside the open dialog
+  cmdp?.addEventListener('keydown', (e) => {
+    if (!cmdp.classList.contains('open')) return;
+    if (e.key !== 'Tab') return;
+    const items = focusables();
+    if (!items.length) return;
+    const first = items[0];
+    const last  = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const isMac = navigator.platform.includes('Mac');
+    const cmdKey = isMac ? e.metaKey : e.ctrlKey;
+    if (cmdKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      cmdp.classList.contains('open') ? closeCmdp() : openCmdp();
+    }
+    if (e.key === 'Escape' && cmdp.classList.contains('open')) closeCmdp();
+  });
+
+  // Tab toggle within chart card
+  document.querySelectorAll('.tab-row').forEach((tabRow) => {
+    tabRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      tabRow.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  // Sidebar nav active state
+  document.querySelectorAll('.side-nav .nav-row').forEach((row) => {
+    row.addEventListener('click', () => {
+      document.querySelectorAll('.side-nav .nav-row').forEach(r => r.classList.remove('active'));
+      row.classList.add('active');
+    });
+  });
+});
+</script>
+
+</body>
+</html>
